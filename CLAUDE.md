@@ -2,6 +2,13 @@
 
 Extracts 10 key figures from annual reports, with page references, for bank credit analysts. It also benchmarks which setup reaches the needed accuracy at the lowest cost. See @README.md for the overview.
 
+## Commands
+
+- Install: `uv sync`
+- Tests: `uv run pytest`
+- Lint, format and type check: `uv run pre-commit run --all-files`
+- Add a dependency: `uv add NAME`, or `uv add --dev NAME`
+
 ## Design rules
 
 - The model copies what is printed on the page. Code handles units, scale, signs and currency.
