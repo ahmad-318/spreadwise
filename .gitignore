@@ -1,0 +1,56 @@
+# Private notes
+/docs/PLAN.md
+CLAUDE.local.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Data: reports, uploads and caches stay local;
+/data/*
+!/data/manifest.json
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Experiments and model weights
+/mlruns/
+/mlartifacts/
+/runs/
+/models/
+/adapters*/
+*.safetensors
+*.gguf
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# Front end
+node_modules/
+/web/dist/
+*.tsbuildinfo
+
+# Logs, editors and operating systems
+*.log
+.vscode/
+.idea/
+.DS_Store
+
+# Personal Claude Code settings
+.claude/settings.local.json
