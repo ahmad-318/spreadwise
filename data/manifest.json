@@ -1,0 +1,32 @@
+{
+  "filings": {
+    "7245003GZ2696Y0W1X57-2026-03-31-ESEF-NL-0": {
+      "filing": {
+        "filing_id": "7245003GZ2696Y0W1X57-2026-03-31-ESEF-NL-0",
+        "company": "Holland Colours N.V.",
+        "country": "NL",
+        "listed_period_end": "2026-03-31",
+        "report_path": "/7245003GZ2696Y0W1X57/2026-03-31/ESEF/NL/0/7245003GZ2696Y0W1X57-2026-03-31-1-en/reports/7245003GZ2696Y0W1X57-2026-03-31-1-en.xhtml",
+        "facts_path": "/7245003GZ2696Y0W1X57/2026-03-31/ESEF/NL/0/7245003GZ2696Y0W1X57-2026-03-31-1-en.json"
+      },
+      "report_file": "report.xhtml",
+      "report_sha256": "920705321f3bc53d7b86c546222eaf142850e5d6889ae6141f04e40d20b6a592",
+      "facts_file": "facts.json",
+      "facts_sha256": "5665b2e6df136f19c92deae920cd337520f4c4bde61ec1d358e72e041d5b2737"
+    },
+    "724500IGR5FBK0RLZI29-2025-12-31-ESEF-NL-0": {
+      "filing": {
+        "filing_id": "724500IGR5FBK0RLZI29-2025-12-31-ESEF-NL-0",
+        "company": "Kendrion N.V.",
+        "country": "NL",
+        "listed_period_end": "2025-12-31",
+        "report_path": "/724500IGR5FBK0RLZI29/2025-12-31/ESEF/NL/0/kend-2025-12-31-0-en/reports/kend-2025-12-31-0-en.xhtml",
+        "facts_path": "/724500IGR5FBK0RLZI29/2025-12-31/ESEF/NL/0/kend-2025-12-31-0-en.json"
+      },
+      "report_file": "report.xhtml",
+      "report_sha256": "dafdd98ab9ca0e278f1a316d231f9358402614e7aaf2d452c5d7a67dc0b0b0de",
+      "facts_file": "facts.json",
+      "facts_sha256": "ea5b3b2c1b30aa8727bc81580e62da790ed8f15c2b6b8bcb7c75f3e06d93ad61"
+    }
+  }
+}
