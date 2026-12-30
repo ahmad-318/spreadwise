@@ -1,5 +1,14 @@
 # Contributing
 
+## Setup
+
+```bash
+uv sync
+uv run pre-commit install
+```
+
+This installs checks that run on every commit: formatting, linting, types, and the commit message format. CI runs the code checks again, plus the tests.
+
 ## Workflow
 
 1. Create a branch from `main`.
