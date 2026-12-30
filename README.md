@@ -4,7 +4,7 @@ Spreadwise reads a company's annual report and extracts its key financial figure
 
 Bank credit analysts often retype these figures into spreadsheets by hand, a task known as *financial spreading*. Spreadwise aims to do the first pass and send doubtful values to a person for review.
 
-> **Status:** early development. There is nothing to run yet.
+> **Status:** early development. So far, you can list and download benchmark reports.
 
 ## The question
 
@@ -64,6 +64,18 @@ We start with Dutch-listed companies that report in English, then test reports i
 - [ ] Compare retrieval, fine-tuning and larger models
 - [ ] Build the upload and review application
 - [ ] Test other languages and publish the results
+
+## Getting started
+
+You need [uv](https://docs.astral.sh/uv/). It installs the right Python version and all dependencies.
+
+```bash
+uv sync
+uv run spreadwise list --country NL
+uv run spreadwise download FILING_ID
+```
+
+Reports are saved in `data/`, which is not committed. The filings site can be slow or refuse connections; if a download fails, wait a few minutes and try again.
 
 ## Contributing
 
