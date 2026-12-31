@@ -1,11 +1,11 @@
 """Local storage for downloaded filings."""
 
-import hashlib
 from collections.abc import Callable
 from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
+from spreadwise.core.cache import file_sha256
 from spreadwise.data.filings import Filing
 from spreadwise.errors import SpreadWiseError
 
@@ -104,7 +104,4 @@ def _save(download: Download, site_path: str, destination: Path) -> str:
 
 
 def _matches(path: Path, sha256: str) -> bool:
-    if not path.is_file():
-        return False
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest() == sha256
+    return path.is_file() and file_sha256(path) == sha256
