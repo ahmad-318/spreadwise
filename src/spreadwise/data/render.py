@@ -28,7 +28,13 @@ class RenderError(SpreadWiseError):
 
 
 class _Layout(BaseModel):
-    """What print_layout.js returns."""
+    """What print_layout.js returns.
+
+    Attributes:
+        valid: False if the browser could not parse the report.
+        pages: Number of pages the report marks, or 0 if it does not mark them.
+        failed_fonts: Number of fonts that could not be loaded.
+    """
 
     valid: bool
     pages: int
@@ -36,7 +42,19 @@ class _Layout(BaseModel):
 
 
 def report_pdf(report: Path, report_sha256: str, cache: StepCache) -> StepResult:
-    """Return the report as a PDF, reusing the saved one if nothing has changed."""
+    """Return the report as a PDF, reusing the saved one if nothing has changed.
+
+    Args:
+        report: Tagged HTML report.
+        report_sha256: Checksum of the report, which identifies it in the cache.
+        cache: Cache for the PDF.
+
+    Returns:
+        The cached step, whose path is the PDF.
+
+    Raises:
+        RenderError: If the report cannot be printed correctly.
+    """
     # Each Playwright version comes with its own Chromium, which can lay out pages differently.
     inputs = {"report": report_sha256, "playwright": metadata.version("playwright")}
     return cache.run(
@@ -45,6 +63,15 @@ def report_pdf(report: Path, report_sha256: str, cache: StepCache) -> StepResult
 
 
 def render_pdf(report: Path, output: Path) -> None:
+    """Print a report to PDF and check that no pages were split or lost.
+
+    Args:
+        report: Tagged HTML report.
+        output: PDF file to write.
+
+    Raises:
+        RenderError: If Chromium is missing or too slow, or the PDF would be wrong.
+    """
     try:
         layout = asyncio.run(_print(report, output))
     except TimeoutError as error:
@@ -57,10 +84,29 @@ def render_pdf(report: Path, output: Path) -> None:
 
 
 async def _print(report: Path, output: Path) -> _Layout:
+    """Print a report with Chromium, treating the report as untrusted.
+
+    Args:
+        report: Tagged HTML report.
+        output: PDF file to write.
+
+    Returns:
+        What print_layout.js found in the report.
+
+    Raises:
+        RenderError: If the report is not valid XHTML or one of its fonts cannot be loaded.
+        TimeoutError: If printing takes longer than ``RENDER_TIMEOUT``.
+        PlaywrightError: If Chromium cannot start or fails.
+    """
     prepare = resources.files("spreadwise.data").joinpath("print_layout.js").read_text("utf-8")
     url = report.resolve().as_uri()
 
     async def allow_only_the_report(route: Route) -> None:
+        """Block every request except the one for the report itself.
+
+        Args:
+            route: Request that Chromium wants to make.
+        """
         if route.request.url == url:
             await route.continue_()
         else:
@@ -88,7 +134,16 @@ async def _print(report: Path, output: Path) -> _Layout:
 
 
 def _check_page_count(report: Path, output: Path, expected: int) -> None:
-    """Catch pages that were split or lost. Reports that do not mark their pages have no count."""
+    """Check that the PDF has as many pages as the report marks.
+
+    Args:
+        report: Report that was printed, named in error messages.
+        output: PDF to check.
+        expected: Number of pages the report marks, or 0 if it does not mark them.
+
+    Raises:
+        RenderError: If the PDF cannot be read or its number of pages differs.
+    """
     try:
         with pdfplumber.open(output) as pdf:
             printed = len(pdf.pages)

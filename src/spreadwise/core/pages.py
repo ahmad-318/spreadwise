@@ -36,20 +36,48 @@ class PageTextError(SpreadWiseError):
 
 
 class Page(BaseModel):
-    """One page. The number is its position in the PDF, starting at 1."""
+    """The text of one page.
+
+    Attributes:
+        number: Position of the page in the PDF, starting at 1.
+        text: Text with table rows on one line and columns kept apart.
+    """
 
     number: int
     text: str
 
 
 class DocumentText(BaseModel):
+    """The text of a whole PDF.
+
+    Attributes:
+        pages: Every page, in order.
+    """
+
     pages: list[Page]
 
 
 def page_text(pdf: Path, pdf_sha256: str, cache: StepCache) -> tuple[DocumentText, StepResult]:
-    """Return the text of every page, reusing saved text for a PDF we have seen before."""
+    """Return the text of every page, reusing saved text for a PDF we have seen before.
+
+    Args:
+        pdf: PDF to read.
+        pdf_sha256: Checksum of the PDF, which identifies it in the cache.
+        cache: Cache for the text.
+
+    Returns:
+        The text, and the cached step it came from.
+
+    Raises:
+        PageTextError: If the PDF cannot be read.
+    """
 
     def make(output: Path) -> None:
+        """Write the text of the PDF as JSON.
+
+        Args:
+            output: File to write.
+        """
         output.write_text(extract_pages(pdf).model_dump_json(indent=2), encoding="utf-8")
 
     result = cache.run("page-text", PAGE_TEXT_VERSION, {"pdf": pdf_sha256}, "pages.json", make)
@@ -57,6 +85,17 @@ def page_text(pdf: Path, pdf_sha256: str, cache: StepCache) -> tuple[DocumentTex
 
 
 def extract_pages(pdf: Path) -> DocumentText:
+    """Extract the text of every page, without using the cache.
+
+    Args:
+        pdf: PDF to read.
+
+    Returns:
+        The text of every page.
+
+    Raises:
+        PageTextError: If the PDF cannot be read.
+    """
     pages = []
     try:
         with pdfplumber.open(pdf) as document:
@@ -69,6 +108,14 @@ def extract_pages(pdf: Path) -> DocumentText:
 
 
 def _layout_text(page: PdfPage) -> str:
+    """Extract the text of one page, using spaces to keep columns apart.
+
+    Args:
+        page: Page to read.
+
+    Returns:
+        The text, still with blank lines and a left margin.
+    """
     return extract_text(
         _separate_markers(_without_copies(page.chars)),
         layout=True,
@@ -84,6 +131,12 @@ def _without_copies(chars: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
     Designers sometimes print text twice, for example in white over grey. It looks normal on
     the page, but would be extracted as "TToottaall".
+
+    Args:
+        chars: Characters from pdfplumber.
+
+    Returns:
+        The characters in their original order, without the later copies.
     """
     kept = []
     seen: dict[tuple[str, int, int], list[tuple[float, float]]] = defaultdict(list)
@@ -107,7 +160,14 @@ def _without_copies(chars: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _separate_markers(chars: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Put a space between a number and its footnote marker, so 1,224 is not read as 1,2241."""
+    """Put a space between a number and its footnote marker, so 1,224 is not read as 1,2241.
+
+    Args:
+        chars: Characters from pdfplumber, in reading order.
+
+    Returns:
+        The same characters, with a space added before each marker.
+    """
     separated = []
     for index, char in enumerate(chars):
         separated.append(char)
@@ -125,6 +185,13 @@ def _separate_markers(chars: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _tidy(text: str) -> str:
-    """Drop blank lines and the shared left margin, but keep the spacing between columns."""
+    """Drop blank lines and the shared left margin, but keep the spacing between columns.
+
+    Args:
+        text: Text of one page.
+
+    Returns:
+        The tidied text.
+    """
     lines = [line.rstrip() for line in text.splitlines() if line.strip()]
     return textwrap.dedent("\n".join(lines))
