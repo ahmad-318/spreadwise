@@ -66,9 +66,11 @@ async def _print(report: Path, output: Path) -> _Layout:
         else:
             await route.abort()
 
+    # The timer starts after Playwright does. If time ran out while Playwright was starting,
+    # its process would be left running.
     async with (
-        asyncio.timeout(RENDER_TIMEOUT),
         async_playwright() as playwright,
+        asyncio.timeout(RENDER_TIMEOUT),
         await playwright.chromium.launch(chromium_sandbox=True) as browser,
     ):
         # The report's own scripts stay off. Playwright can still run ours.

@@ -1,6 +1,8 @@
 """These tests use the real Chromium that Playwright installs, but no network."""
 
+import asyncio
 from pathlib import Path
+from typing import Any
 
 import pdfplumber
 import pytest
@@ -76,10 +78,22 @@ def test_a_report_that_would_print_wrongly_is_an_error(
 
 
 def test_a_slow_report_is_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    processes = []
+    start = asyncio.create_subprocess_exec
+
+    async def start_and_record(*args: Any, **options: Any) -> asyncio.subprocess.Process:  # noqa: ANN401
+        process = await start(*args, **options)
+        processes.append(process)
+        return process
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", start_and_record)
     monkeypatch.setattr(render, "RENDER_TIMEOUT", 0.01)
 
     with pytest.raises(RenderError, match="took over"):
         render_pdf(write(tmp_path, REPORT), tmp_path / "report.pdf")
+
+    # Playwright runs in a separate process, which must not be left behind.
+    assert [process.returncode is not None for process in processes] == [True]
 
 
 def test_missing_chromium_tells_you_how_to_install_it(
