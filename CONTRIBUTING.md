@@ -3,11 +3,12 @@
 ## Setup
 
 ```bash
-uv sync
-uv run pre-commit install
+make setup
 ```
 
-This installs checks that run on every commit: formatting, linting, types, and the commit message format. CI runs the code checks again, plus the tests.
+This installs the dependencies, the browser that prints reports to PDF, and checks that run on every commit: formatting, linting, types, and the commit message format. CI runs the code checks again, plus the tests.
+
+Before you push, run `make check` and `make test`. Run `make` to list all commands.
 
 ## Workflow
 
