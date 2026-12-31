@@ -1,3 +1,5 @@
+"""Tests for the local store of filings."""
+
 import hashlib
 from datetime import date
 from pathlib import Path
@@ -18,12 +20,22 @@ FILING = Filing(
 
 
 def fake_download(site_path: str, destination: Path) -> str:
+    """Write known content instead of downloading a file.
+
+    Args:
+        site_path: Path on the filings site.
+        destination: File to write.
+
+    Returns:
+        The SHA-256 checksum of the file.
+    """
     content = f"content of {site_path}".encode()
     destination.write_bytes(content)
     return hashlib.sha256(content).hexdigest()
 
 
 def test_a_stored_filing_can_be_found_by_a_new_store(tmp_path: Path) -> None:
+    """The manifest is saved to disk, not only kept in memory."""
     added = FilingStore(tmp_path).add(FILING, fake_download)
 
     assert FilingStore(tmp_path).find(FILING.filing_id) == added
@@ -33,11 +45,13 @@ def test_a_stored_filing_can_be_found_by_a_new_store(tmp_path: Path) -> None:
 
 
 def test_an_unknown_filing_is_not_found(tmp_path: Path) -> None:
+    """A filing that was never added gives None."""
     assert FilingStore(tmp_path).find("UNKNOWN") is None
 
 
 @pytest.mark.parametrize("damage", [Path.unlink, lambda path: path.write_text("changed")])
 def test_a_missing_or_changed_file_is_not_reused(tmp_path: Path, damage: object) -> None:
+    """The checksums are compared with the files on disk."""
     store = FilingStore(tmp_path)
     store.add(FILING, fake_download)
 
@@ -48,6 +62,8 @@ def test_a_missing_or_changed_file_is_not_reused(tmp_path: Path, damage: object)
 
 
 def test_a_failed_download_leaves_nothing_behind(tmp_path: Path) -> None:
+    """An interrupted download leaves no file and no entry in the manifest."""
+
     def broken_download(site_path: str, destination: Path) -> str:
         destination.write_bytes(b"half a fi")
         raise StoreError("connection lost")
@@ -61,6 +77,7 @@ def test_a_failed_download_leaves_nothing_behind(tmp_path: Path) -> None:
 
 
 def test_a_filing_without_facts_is_rejected(tmp_path: Path) -> None:
+    """Without tagged facts there would be no answer key."""
     filing = FILING.model_copy(update={"facts_path": None})
 
     with pytest.raises(StoreError, match="no tagged facts"):

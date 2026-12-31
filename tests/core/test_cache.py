@@ -1,3 +1,5 @@
+"""Tests for the step cache."""
+
 from collections.abc import Callable
 from pathlib import Path
 
@@ -10,18 +12,36 @@ class Work:
     """A step that counts how often it really runs."""
 
     def __init__(self) -> None:
+        """Start with no runs."""
         self.runs = 0
 
     def __call__(self, output: Path) -> None:
+        """Write a fixed result and count the run.
+
+        Args:
+            output: File to write.
+        """
         self.runs += 1
         output.write_text("result")
 
 
 def run(root: Path, work: Callable[[Path], None], version: str = "1", pdf: str = "a") -> StepResult:
+    """Run a step through a new cache object, as a new process would.
+
+    Args:
+        root: Folder of the cache.
+        work: Writes the output.
+        version: Version of the step.
+        pdf: Value of the step's only input.
+
+    Returns:
+        The result of the step.
+    """
     return StepCache(root).run("step", version, {"pdf": pdf}, "out.txt", work)
 
 
 def test_the_same_work_is_done_once(tmp_path: Path) -> None:
+    """A second run reuses the file and keeps the original time."""
     work = Work()
     first = run(tmp_path, work)
     second = run(tmp_path, work)
@@ -34,6 +54,7 @@ def test_the_same_work_is_done_once(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("change", [{"version": "2"}, {"pdf": "b"}])
 def test_a_new_version_or_input_is_not_reused(tmp_path: Path, change: dict[str, str]) -> None:
+    """Changing the version or an input runs the step again and keeps the old result."""
     work = Work()
     run(tmp_path, work)
 
@@ -46,6 +67,7 @@ def test_a_new_version_or_input_is_not_reused(tmp_path: Path, change: dict[str, 
 def test_a_damaged_result_is_made_again(
     tmp_path: Path, damaged: str, damage: Callable[[Path], object]
 ) -> None:
+    """A missing or changed file is noticed and replaced."""
     work = Work()
     damage(run(tmp_path, work).path.with_name(damaged))
 
@@ -55,6 +77,8 @@ def test_a_damaged_result_is_made_again(
 
 
 def test_a_failed_step_saves_nothing(tmp_path: Path) -> None:
+    """Half-finished output is removed, so the next run starts again."""
+
     def fail(output: Path) -> None:
         output.write_text("half a res")
         raise RuntimeError("stopped")
