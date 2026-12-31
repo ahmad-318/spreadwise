@@ -66,6 +66,26 @@ Reports print losses as (1,250). These were read as positive numbers.
 
 The scope is optional. Use the area of the code: `data`, `core`, `models`, `eval`, `training`, `api` or `web`.
 
+## Docstrings
+
+Give every module, class and function a docstring in [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings), including private ones:
+
+```python
+def file_sha256(path: Path) -> str:
+    """Return the SHA-256 checksum of a file.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        The checksum as hexadecimal text.
+    """
+```
+
+Add `Raises` for errors the caller should expect, and `Attributes` for the fields of a class. Do not repeat types, since the annotations already give them. For a test, one line that adds something to its name is enough. Small functions inside a test do not need one.
+
+Ruff checks the format and that public code has a docstring. It does not check private functions, or notice when a whole section is missing, so look for those in review.
+
 ## Pull requests
 
 Describe:

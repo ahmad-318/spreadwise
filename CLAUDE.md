@@ -30,6 +30,7 @@ Extracts 10 key figures from annual reports, with page references, for bank cred
 ## Code
 
 - Prefer small typed functions. Add an abstraction only when a second implementation needs it.
+- Give every module, class and function a Google-style docstring, including private ones. Use `Args`, `Returns`, `Raises` and `Attributes` where they apply. One line is enough for a test.
 - Use `Decimal` for financial values, never `float`.
 - When a change alters what a cached step produces, raise that step's version constant.
 - Give every external call a timeout, limited retries and a clear error.
