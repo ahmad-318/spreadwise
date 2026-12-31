@@ -14,7 +14,16 @@ _RECORD_FILE = "record.json"
 
 
 class StepRecord(BaseModel):
-    """How a saved result was made. Benchmarks report these seconds, even for reused results."""
+    """How a saved result was made.
+
+    Attributes:
+        step: Name of the step.
+        version: Version of the step's code.
+        inputs: What the result was made from, as checksums or short values.
+        output_file: Name of the output file, next to the record.
+        output_sha256: Checksum of the output file, used to detect damage.
+        seconds: Time the step took. Benchmarks report this, even for reused results.
+    """
 
     step: str
     version: str
@@ -25,7 +34,14 @@ class StepRecord(BaseModel):
 
 
 class StepResult(BaseModel):
-    """The output file of a step, and whether it was reused."""
+    """The output file of a step, and whether it was reused.
+
+    Attributes:
+        path: Location of the output file.
+        sha256: Checksum of the output file. Use it as an input to the next step.
+        seconds: Time the step took when it really ran.
+        reused: True if the result was already saved.
+    """
 
     path: Path
     sha256: str
@@ -41,6 +57,11 @@ class StepCache:
     """
 
     def __init__(self, root: Path) -> None:
+        """Create a cache.
+
+        Args:
+            root: Folder for the results. It is created when the first result is saved.
+        """
         self._root = root
 
     def run(
@@ -53,8 +74,16 @@ class StepCache:
     ) -> StepResult:
         """Return the saved result, or call ``make`` to write it and then save it.
 
-        Give files as checksums in ``inputs``, not as names. Raise ``version`` whenever the
-        step's code changes what it produces.
+        Args:
+            step: Name of the step, used as a folder name.
+            version: Version of the step's code. Raise it whenever the code changes the output.
+            inputs: Everything else that affects the output. Give files as checksums, not names.
+            output_file: Name for the output file.
+            make: Writes the output to the path it is given. An error it raises is passed on, and
+                nothing is saved.
+
+        Returns:
+            The result, with the original time if it was reused.
         """
         folder = self._root / step / _key(step, version, inputs)
         saved = _read(folder)
@@ -84,17 +113,42 @@ class StepCache:
 
 
 def file_sha256(path: Path) -> str:
+    """Return the SHA-256 checksum of a file.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        The checksum as hexadecimal text.
+    """
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def _key(step: str, version: str, inputs: Mapping[str, str]) -> str:
+    """Return the key that identifies a result.
+
+    Args:
+        step: Name of the step.
+        version: Version of the step's code.
+        inputs: Everything else that affects the output.
+
+    Returns:
+        A hash that does not depend on the order of the inputs.
+    """
     content = json.dumps([step, version, dict(inputs)], sort_keys=True)
     return hashlib.sha256(content.encode()).hexdigest()
 
 
 def _read(folder: Path) -> StepRecord | None:
-    """Return the record of a saved result, or None if it is missing or damaged."""
+    """Read the record of a saved result and check its output file.
+
+    Args:
+        folder: Folder of the result.
+
+    Returns:
+        The record, or None if the result is missing or damaged.
+    """
     try:
         record = StepRecord.model_validate_json((folder / _RECORD_FILE).read_bytes())
         intact = file_sha256(folder / record.output_file) == record.output_sha256
@@ -104,6 +158,16 @@ def _read(folder: Path) -> StepRecord | None:
 
 
 def _result(folder: Path, record: StepRecord, *, reused: bool) -> StepResult:
+    """Build the result that a step returns.
+
+    Args:
+        folder: Folder of the result.
+        record: How the result was made.
+        reused: Whether the result was already saved.
+
+    Returns:
+        The result, with the full path of its output file.
+    """
     return StepResult(
         path=folder / record.output_file,
         sha256=record.output_sha256,

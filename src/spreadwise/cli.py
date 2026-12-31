@@ -14,6 +14,14 @@ from spreadwise.errors import SpreadWiseError
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line interface.
+
+    Args:
+        argv: Arguments to parse. Defaults to those given on the command line.
+
+    Returns:
+        The exit code: 0 for success, 1 for an expected error.
+    """
     args = _build_parser().parse_args(argv)
     try:
         if args.command == "list":
@@ -29,6 +37,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """Build the parser for all commands.
+
+    Returns:
+        A parser that requires one command and sets ``command`` to its name.
+    """
     parser = argparse.ArgumentParser(prog="spreadwise", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -48,6 +61,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _list_filings(country: str, limit: int) -> None:
+    """Print recent filings, one per line.
+
+    Args:
+        country: Two-letter country code.
+        limit: Largest number of filings to print.
+
+    Raises:
+        FilingsSiteError: If the filings site fails.
+    """
     with FilingsClient() as client:
         for filing in client.list_filings(country, limit):
             language = filing.language or "??"
@@ -55,6 +77,15 @@ def _list_filings(country: str, limit: int) -> None:
 
 
 def _download_filings(filing_ids: Sequence[str], data_dir: Path) -> None:
+    """Download filings, skipping those already saved and unchanged.
+
+    Args:
+        filing_ids: IDs of the filings to download.
+        data_dir: Folder that holds the manifest and the filings.
+
+    Raises:
+        SpreadWiseError: If a filing cannot be downloaded or stored.
+    """
     store = FilingStore(data_dir)
     with FilingsClient() as client:
         for filing_id in filing_ids:
@@ -67,6 +98,16 @@ def _download_filings(filing_ids: Sequence[str], data_dir: Path) -> None:
 
 
 def _show_text(filing_id: str, page_number: int | None, data_dir: Path) -> None:
+    """Convert a saved filing to PDF and page text, and optionally print one page.
+
+    Args:
+        filing_id: ID of a filing that has been downloaded.
+        page_number: PDF page to print, starting at 1, or None to print no page.
+        data_dir: Folder that holds the filings and the cache.
+
+    Raises:
+        SpreadWiseError: If the filing is not saved, cannot be converted, or has no such page.
+    """
     store = FilingStore(data_dir)
     stored = store.find(filing_id)
     if stored is None:
@@ -87,5 +128,13 @@ def _show_text(filing_id: str, page_number: int | None, data_dir: Path) -> None:
 
 
 def _describe(result: StepResult) -> str:
+    """Describe where a result is and how long it took to make.
+
+    Args:
+        result: Result of a cached step.
+
+    Returns:
+        Text such as ``report.pdf (made in 3.4 s)``.
+    """
     status = "reused, originally" if result.reused else "made in"
     return f"{result.path} ({status} {result.seconds:.1f} s)"
