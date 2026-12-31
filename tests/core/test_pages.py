@@ -1,3 +1,5 @@
+"""Tests for page text, using small PDFs written by the tests themselves."""
+
 from pathlib import Path
 
 import pytest
@@ -9,7 +11,12 @@ Items = list[tuple[float, float, str] | tuple[float, float, str, int]]
 
 
 def write_pdf(path: Path, pages: list[Items]) -> None:
-    """Write a small PDF. Each page is a list of (x, y, text), or (x, y, text, font size)."""
+    """Write a small PDF.
+
+    Args:
+        path: File to write.
+        pages: The items on each page, as (x, y, text) or (x, y, text, font size).
+    """
     objects = [
         "<< /Type /Catalog /Pages 2 0 R >>",
         f"<< /Type /Pages /Count {len(pages)} /Kids "
@@ -51,6 +58,7 @@ BALANCE_SHEET: Items = [
 
 
 def test_each_table_row_becomes_one_line_with_separate_columns(tmp_path: Path) -> None:
+    """Rows are rebuilt from positions, even when the PDF draws the table by column."""
     pdf = tmp_path / "report.pdf"
     write_pdf(pdf, [[(50, 700, "Cover")], BALANCE_SHEET])
 
@@ -64,6 +72,7 @@ def test_each_table_row_becomes_one_line_with_separate_columns(tmp_path: Path) -
 
 
 def test_text_drawn_twice_is_read_once(tmp_path: Path) -> None:
+    """A copy is dropped, but the same number in another column is kept."""
     pdf = tmp_path / "report.pdf"
     write_pdf(pdf, [[(50, 700, "Total 1,122"), (300, 700, "1,122"), (50.2, 700, "Total 1,122")]])
 
@@ -80,6 +89,7 @@ def test_text_drawn_twice_is_read_once(tmp_path: Path) -> None:
 def test_copies_are_told_apart_from_double_letters(
     tmp_path: Path, offset: float, expected: str
 ) -> None:
+    """The limit is half the width of the letter."""
     pdf = tmp_path / "report.pdf"
     write_pdf(pdf, [[(50, 700, "l"), (50 + offset, 700, "l")]])
 
@@ -87,6 +97,7 @@ def test_copies_are_told_apart_from_double_letters(
 
 
 def test_double_letters_in_rotated_text_are_kept() -> None:
+    """The limit uses the direction in which the text runs."""
     # Rotated text runs down the page: each "l" is 10 points across but only 2.2 down.
     first = {"text": "l", "x0": 50.0, "x1": 60.0, "top": 100.0, "bottom": 102.2, "size": 10.0}
     second = {**first, "top": 102.2, "bottom": 104.4}
@@ -105,6 +116,7 @@ def test_double_letters_in_rotated_text_are_kept() -> None:
 def test_a_footnote_marker_does_not_become_part_of_a_number(
     tmp_path: Path, size: int, expected: list[str]
 ) -> None:
+    """A smaller digit after a number is a marker; one of the same size is a digit."""
     pdf = tmp_path / "report.pdf"
     # "1,224" in 10-point Helvetica is 25 points wide, so the marker touches it. It is raised,
     # so that its top lines up with the number.
@@ -115,6 +127,7 @@ def test_a_footnote_marker_does_not_become_part_of_a_number(
 
 
 def test_text_is_reused_for_the_same_pdf_under_another_name(tmp_path: Path) -> None:
+    """The cache looks at the content of the PDF, not its name."""
     first, second = tmp_path / "first.pdf", tmp_path / "second.pdf"
     for path in (first, second):
         write_pdf(path, [BALANCE_SHEET])
@@ -128,6 +141,7 @@ def test_text_is_reused_for_the_same_pdf_under_another_name(tmp_path: Path) -> N
 
 
 def test_a_file_that_is_not_a_pdf_gives_a_clear_error(tmp_path: Path) -> None:
+    """Errors from the PDF library are turned into our own."""
     path = tmp_path / "report.pdf"
     path.write_text("not a pdf")
 

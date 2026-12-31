@@ -1,4 +1,7 @@
-"""These tests use the real Chromium that Playwright installs, but no network."""
+"""Tests for printing reports to PDF.
+
+They use the real Chromium that Playwright installs, but no network.
+"""
 
 import asyncio
 from pathlib import Path
@@ -32,12 +35,22 @@ BROKEN_FONT = "@font-face { font-family: broken; src: url(data:font/woff;base64,
 
 
 def write(folder: Path, html: str) -> Path:
+    """Save a report.
+
+    Args:
+        folder: Folder to save it in.
+        html: Content of the report.
+
+    Returns:
+        The path of the report.
+    """
     report = folder / "report.xhtml"
     report.write_text(html, encoding="utf-8")
     return report
 
 
 def test_wide_pages_are_printed_in_full_and_without_tags(tmp_path: Path) -> None:
+    """The right-hand column survives, and hidden tags and scripts leave no trace."""
     pdf = tmp_path / "report.pdf"
 
     render_pdf(write(tmp_path, REPORT), pdf)
@@ -49,6 +62,7 @@ def test_wide_pages_are_printed_in_full_and_without_tags(tmp_path: Path) -> None
 
 
 def test_a_report_cannot_load_other_local_files(tmp_path: Path) -> None:
+    """A report that points to a file next to it does not get its content."""
     (tmp_path / "secret.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50">'
         '<text y="20">secret</text></svg>'
@@ -71,6 +85,7 @@ def test_a_report_cannot_load_other_local_files(tmp_path: Path) -> None:
 def test_a_report_that_would_print_wrongly_is_an_error(
     tmp_path: Path, old: str, new: str, message: str
 ) -> None:
+    """Broken XHTML and broken fonts stop the run instead of giving a bad PDF."""
     report = write(tmp_path, REPORT.replace(old, new))
 
     with pytest.raises(RenderError, match=message):
@@ -78,6 +93,7 @@ def test_a_report_that_would_print_wrongly_is_an_error(
 
 
 def test_a_slow_report_is_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Running out of time gives a clear error and leaves no process behind."""
     processes = []
     start = asyncio.create_subprocess_exec
 
@@ -99,6 +115,7 @@ def test_a_slow_report_is_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 def test_missing_chromium_tells_you_how_to_install_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The error includes the command that fixes the problem."""
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "empty"))
 
     with pytest.raises(RenderError, match="make setup"):
