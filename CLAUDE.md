@@ -4,9 +4,10 @@ Extracts 10 key figures from annual reports, with page references, for bank cred
 
 ## Commands
 
-- Install: `uv sync`
-- Tests: `uv run pytest`
-- Lint, format and type check: `uv run pre-commit run --all-files`
+- Install: `make setup`
+- Tests: `make test`
+- Lint, format and type check: `make check`
+- Show a report page as text: `uv run spreadwise text FILING_ID --page N`
 - Add a dependency: `uv add NAME`, or `uv add --dev NAME`
 
 ## Design rules
@@ -30,6 +31,7 @@ Extracts 10 key figures from annual reports, with page references, for bank cred
 
 - Prefer small typed functions. Add an abstraction only when a second implementation needs it.
 - Use `Decimal` for financial values, never `float`.
+- When a change alters what a cached step produces, raise that step's version constant.
 - Give every external call a timeout, limited retries and a clear error.
 - Add tests with each behaviour change. Tests must not need the network or a real model.
 - Ask before adding a large dependency or framework.

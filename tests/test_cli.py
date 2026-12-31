@@ -46,3 +46,10 @@ def test_expected_errors_are_shown_without_a_traceback(
 ) -> None:
     assert cli.main(["download", "NEW", "--data-dir", str(tmp_path)]) == 1
     assert capsys.readouterr().err == "Error: site is down\n"
+
+
+def test_text_asks_you_to_download_a_missing_filing_first(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["text", "NEW", "--data-dir", str(tmp_path)]) == 1
+    assert "spreadwise download NEW" in capsys.readouterr().err
