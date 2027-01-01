@@ -9,6 +9,8 @@ Extracts 10 key figures from annual reports, with page references, for bank cred
 - Lint, format and type check: `make check`
 - Show a report page as text: `uv run spreadwise text FILING_ID --page N`
 - Show the expected values of a report: `uv run spreadwise answers FILING_ID`
+- Start the local model server: `make model`
+- Extract figures from some pages: `uv run spreadwise extract FILING_ID --pages N N`
 - Add a dependency: `uv add NAME`, or `uv add --dev NAME`
 
 ## Design rules
