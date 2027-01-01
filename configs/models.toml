@@ -1,0 +1,14 @@
+# Models that Spreadwise can use. Each name can be given to --model.
+#
+# base_url            address of an OpenAI-style chat API, up to and including /v1
+# model               name of the model on that host
+# context_tokens      longest prompt plus answer that the host accepts
+# api_key_env_var     NAME of the environment variable that holds the API key, never the key
+#                     itself; leave out if the host needs no key
+#
+# The host must support JSON schemas.
+
+[local-ministral-8b]
+base_url = "http://localhost:11434/v1" # Ollama; start it with: make model
+model = "ministral-3:8b"
+context_tokens = 32768
