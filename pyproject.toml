@@ -55,10 +55,16 @@ testpaths = ["tests"]
 addopts = "--strict-markers"
 filterwarnings = ["error"]
 
+[tool.uv]
+default-groups = ["dev", "lab"]
+
 [dependency-groups]
 dev = [
     "mypy>=2.5.0",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+]
+lab = [
+    "mlflow>=3.19.0",
 ]
