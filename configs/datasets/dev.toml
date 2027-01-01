@@ -1,0 +1,14 @@
+# Reports for development. They never enter the test set.
+#
+# pages    PDF page of the group's main statement that shows each figure, found by hand.
+#          The model reads these pages, and the scorer checks that it cites the right one.
+#
+# Never put expected values here: they come from the tagged facts and only the scorer sees them.
+
+[[reports]]
+filing_id = "7245003GZ2696Y0W1X57-2026-03-31-ESEF-NL-0" # Holland Colours
+pages = { Revenue = 101, ProfitLoss = 101, Assets = 103 }
+
+[[reports]]
+filing_id = "724500IGR5FBK0RLZI29-2025-12-31-ESEF-NL-0" # Kendrion
+pages = { Revenue = 130, ProfitLoss = 130, Assets = 129 }

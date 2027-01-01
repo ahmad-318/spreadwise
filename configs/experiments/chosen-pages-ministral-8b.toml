@@ -1,0 +1,5 @@
+# Approach 0: the model reads only the right pages, chosen by hand.
+# It shows how well the model reads when finding the pages is not a problem.
+
+dataset = "configs/datasets/dev.toml"
+model = "local-ministral-8b" # a name in configs/models.toml
