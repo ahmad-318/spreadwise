@@ -8,6 +8,7 @@ Extracts 10 key figures from annual reports, with page references, for bank cred
 - Tests: `make test`
 - Lint, format and type check: `make check`
 - Show a report page as text: `uv run spreadwise text FILING_ID --page N`
+- Show the expected values of a report: `uv run spreadwise answers FILING_ID`
 - Add a dependency: `uv add NAME`, or `uv add --dev NAME`
 
 ## Design rules
