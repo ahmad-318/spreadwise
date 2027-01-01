@@ -4,7 +4,7 @@ Spreadwise reads a company's annual report and extracts its key financial figure
 
 Bank credit analysts often retype these figures into spreadsheets by hand, a task known as *financial spreading*. Spreadwise aims to do the first pass and send doubtful values to a person for review.
 
-> **Status:** early development. So far, you can download benchmark reports and convert them to PDF and page text.
+> **Status:** early development. So far, you can download benchmark reports, convert them to PDF and page text, and see the expected values for three figures.
 
 ## The question
 
@@ -74,6 +74,7 @@ make setup
 uv run spreadwise list --country NL
 uv run spreadwise download FILING_ID
 uv run spreadwise text FILING_ID --page 101
+uv run spreadwise answers FILING_ID
 ```
 
 Reports and converted files are saved in `data/`, which is not committed. A second run reuses them. Run `make` to see the development commands. The filings site can be slow or refuse connections; if a download fails, wait a few minutes and try again.

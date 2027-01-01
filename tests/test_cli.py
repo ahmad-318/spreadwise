@@ -63,9 +63,31 @@ def test_expected_errors_are_shown_without_a_traceback(
     assert capsys.readouterr().err == "Error: site is down\n"
 
 
-def test_text_asks_you_to_download_a_missing_filing_first(
+def test_answers_shows_values_and_explains_missing_ones(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """Values are written in full, with their precision."""
+    facts = b"""{"facts": {"f1": {"value": "109007000.0", "decimals": -3, "dimensions": {
+        "concept": "ifrs-full:Revenue", "entity": "scheme:ABC", "unit": "iso4217:EUR",
+        "period": "2025-01-01T00:00:00/2026-01-01T00:00:00"}}}}"""
+
+    def download_facts(site_path: str, destination: Path) -> str:
+        destination.write_bytes(facts)
+        return hashlib.sha256(facts).hexdigest()
+
+    FilingStore(tmp_path).add(FILING, download_facts)
+
+    assert cli.main(["answers", "ABC", "--data-dir", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+    assert "Example N.V., year ending 2025-12-31" in output
+    assert "109,007,000 EUR (to the nearest 1,000)" in output
+    assert "ambiguous: ifrs-full:Assets has no usable tag" in output
+
+
+@pytest.mark.parametrize("command", ["text", "answers"])
+def test_commands_ask_you_to_download_a_missing_filing_first(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
+) -> None:
     """The error includes the command that fixes the problem."""
-    assert cli.main(["text", "NEW", "--data-dir", str(tmp_path)]) == 1
+    assert cli.main([command, "NEW", "--data-dir", str(tmp_path)]) == 1
     assert "spreadwise download NEW" in capsys.readouterr().err
