@@ -65,6 +65,18 @@ def normalise(printed: str, scale: Scale, currency: str) -> Amount:
     return Amount(value=value, decimals=-int(value.as_tuple().exponent), currency=code)
 
 
+def rounding_margin(decimals: int | None) -> Decimal:
+    """Return how far a rounded value can be from the real one.
+
+    Args:
+        decimals: Precision of the value, or None if it is exact.
+
+    Returns:
+        Half of the last printed unit, so 500 for a value in thousands. Zero if it is exact.
+    """
+    return Decimal(0) if decimals is None else Decimal(5).scaleb(-decimals - 1)
+
+
 def _read_number(printed: str) -> Decimal:
     """Read a number in English notation.
 
