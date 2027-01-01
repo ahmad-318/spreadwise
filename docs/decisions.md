@@ -2,6 +2,14 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-31: Leave unclear answers out of the score
+
+If a figure is not tagged, or its tags disagree, the answer key says `ambiguous` and gives the reason. A missing tag does not prove that the figure is missing from the report: the company may have used a different or custom tag. Only a person can confirm that a figure is absent.
+
+## 2026-12-31: Take the financial year from the end date of the facts
+
+The website sometimes lists the wrong year, and Kendrion tags its 2025 figures as starting on 31 December 2024. We use the latest full year among the figures we extract, so that an unrelated fact cannot change it, allow it to be 350 to 380 days long, and use that same year for every figure.
+
 ## 2026-12-31: Print reports with Playwright's Chromium
 
 We first used the Chrome installed on each machine. It updates itself, so two people could get different PDFs from the same report. Playwright installs its own Chromium, and `uv.lock` fixes the version. That version is part of the cache key, so upgrading Playwright prints every report again.
