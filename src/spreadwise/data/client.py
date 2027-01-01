@@ -12,10 +12,10 @@ from pydantic import ValidationError
 
 from spreadwise.data.filings import Filing
 from spreadwise.errors import SpreadWiseError
+from spreadwise.retry import has_temporary_status, with_retries
 
 BASE_URL = "https://filings.xbrl.org"
 RETRY_DELAYS = (2.0, 5.0, 15.0)  # seconds to wait before each retry
-RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 
 class FilingsSiteError(SpreadWiseError):
@@ -170,19 +170,15 @@ class FilingsClient:
         Raises:
             FilingsSiteError: If the failure is permanent or the retries run out.
         """
-        for delay in (*RETRY_DELAYS, None):
-            try:
-                return action()
-            except (httpx.HTTPStatusError, httpx.TransportError) as error:
-                if delay is None or not _is_temporary(error):
-                    raise FilingsSiteError(f"Could not fetch {path}: {error}") from error
-                self._sleep(delay)
-            except ValueError as error:
-                raise FilingsSiteError(f"Invalid response from {path}: {error}") from error
-        raise AssertionError("unreachable: the last attempt returns or raises")
+        try:
+            return with_retries(action, RETRY_DELAYS, _is_temporary, self._sleep)
+        except httpx.HTTPError as error:
+            raise FilingsSiteError(f"Could not fetch {path}: {error}") from error
+        except ValueError as error:
+            raise FilingsSiteError(f"Invalid response from {path}: {error}") from error
 
 
-def _is_temporary(error: httpx.HTTPStatusError | httpx.TransportError) -> bool:
+def _is_temporary(error: httpx.HTTPError) -> bool:
     """Return whether a failed request is worth trying again.
 
     Args:
@@ -191,9 +187,7 @@ def _is_temporary(error: httpx.HTTPStatusError | httpx.TransportError) -> bool:
     Returns:
         True for connection problems and for responses that mean "try later".
     """
-    if isinstance(error, httpx.HTTPStatusError):
-        return error.response.status_code in RETRYABLE_STATUS
-    return True
+    return isinstance(error, httpx.TransportError) or has_temporary_status(error)
 
 
 def _parse_filings(body: Any) -> list[Filing]:  # noqa: ANN401 - unvalidated JSON
