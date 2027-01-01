@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup check test model
+.PHONY: help setup check test model runs
 
 help: ## Show these commands
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "make %-6s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -17,3 +17,6 @@ test: ## Run the tests
 
 model: ## Start Ollama for local models (keep it running; stop with Ctrl+C)
 	OLLAMA_CONTEXT_LENGTH=32768 ollama serve
+
+runs: ## Compare saved runs in the browser (stop with Ctrl+C)
+	MLFLOW_DISABLE_TELEMETRY=true uv run mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db --port 5001
