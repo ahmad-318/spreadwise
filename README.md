@@ -4,7 +4,7 @@ Spreadwise reads a company's annual report and extracts its key financial figure
 
 Bank credit analysts often retype these figures into spreadsheets by hand, a task known as *financial spreading*. Spreadwise aims to do the first pass and send doubtful values to a person for review.
 
-> **Status:** early development. So far, you can download benchmark reports, convert them to PDF and page text, see the expected values for three figures, and extract those figures with a local model from pages you choose.
+> **Status:** early development. So far, you can download benchmark reports, convert them to PDF and page text, see the expected values for three figures, extract those figures with a local model from pages you choose, and score the results.
 
 ## The question
 
@@ -59,7 +59,7 @@ We start with Dutch-listed companies that report in English, then test reports i
 
 ## Roadmap
 
-- [ ] Extract three figures from two reports, end to end
+- [x] Extract three figures from two reports, end to end
 - [ ] Benchmark ten figures across many companies
 - [ ] Compare retrieval, fine-tuning and larger models
 - [ ] Build the upload and review application
@@ -91,6 +91,15 @@ uv run spreadwise extract FILING_ID --pages 101 103
 ```
 
 Models and hosts are listed in [configs/models.toml](configs/models.toml). If the Ollama app is already running, quit it first: `make model` sets the context length that we need.
+
+To measure a setup, run an experiment. It extracts the figures from every report in a dataset, compares them with the tagged values and saves the scores in MLflow:
+
+```bash
+uv run spreadwise run configs/experiments/chosen-pages-ministral-8b.toml
+make runs   # then open http://localhost:5001
+```
+
+An experiment is a small file that names a dataset and a model. Download the reports in the dataset first. Model replies are saved, so a run that was interrupted continues where it stopped.
 
 Reports and converted files are saved in `data/`, which is not committed. A second run reuses them. Run `make` to see the development commands. The filings site can be slow or refuse connections; if a download fails, wait a few minutes and try again.
 

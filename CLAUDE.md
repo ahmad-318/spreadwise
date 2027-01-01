@@ -11,6 +11,8 @@ Extracts 10 key figures from annual reports, with page references, for bank cred
 - Show the expected values of a report: `uv run spreadwise answers FILING_ID`
 - Start the local model server: `make model`
 - Extract figures from some pages: `uv run spreadwise extract FILING_ID --pages N N`
+- Run and score an experiment: `uv run spreadwise run configs/experiments/NAME.toml`
+- Compare saved runs: `make runs`
 - Add a dependency: `uv add NAME`, or `uv add --dev NAME`
 
 ## Design rules

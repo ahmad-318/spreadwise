@@ -13,9 +13,11 @@ from spreadwise.core.extractor import ExtractedFigure, Extraction, PrintedFigure
 from spreadwise.core.figures import Figure
 from spreadwise.core.normaliser import Amount
 from spreadwise.core.pages import DocumentText, Page
+from spreadwise.data.answer_key import Answer, Label
 from spreadwise.data.client import FilingsClient, FilingsSiteError
 from spreadwise.data.filings import Filing
 from spreadwise.data.store import FilingStore
+from spreadwise.evaluation.scorer import ReportScore, score_figure
 from spreadwise.models.gateway import ModelReply
 
 FILING = Filing(
@@ -125,7 +127,7 @@ def test_extract_shows_values_sources_and_problems(
     assert "not reported" in output
 
     assert cli.main(["extract", "ABC", "--pages", "2", "--data-dir", str(tmp_path)]) == 1
-    assert "Page must be between 1 and 1" in capsys.readouterr().err
+    assert "Page 2 must be between 1 and 1" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("command", [["text"], ["answers"], ["extract", "--pages", "1"]])
@@ -135,3 +137,51 @@ def test_commands_ask_you_to_download_a_missing_filing_first(
     """The error includes the command that fixes the problem."""
     assert cli.main([command[0], "NEW", *command[1:], "--data-dir", str(tmp_path)]) == 1
     assert "spreadwise download NEW" in capsys.readouterr().err
+
+
+def test_run_shows_both_values_when_a_figure_is_wrong(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The output must be enough to understand a mistake, and the run must be saved."""
+    expected = Answer(label=Label.VALUE, value=Decimal(109007000), decimals=-3, currency="EUR")
+    printed = PrintedFigure(
+        status="reported",
+        page=3,
+        quote="Revenue 11,085",
+        amount="11,085",
+        scale="thousands",
+        currency="EUR",
+    )
+    wrong = Amount(value=Decimal(11085000), decimals=-3, currency="EUR")
+    right = Amount(value=Decimal(109007000), decimals=-3, currency="EUR")
+    report = ReportScore(
+        filing_id="ABC",
+        company="Example N.V.",
+        figures={
+            Figure.REVENUE: score_figure(
+                expected, ExtractedFigure(printed=printed, amount=wrong), 2
+            ),
+            Figure.PROFIT: score_figure(
+                expected, ExtractedFigure(printed=printed, amount=right), 2
+            ),
+            Figure.TOTAL_ASSETS: score_figure(expected, None, 2),
+        },
+        input_tokens=900,
+        output_tokens=50,
+        seconds=2,
+        error="wrong format",
+    )
+    saved = []
+    monkeypatch.setattr(cli, "run_reports", lambda *_: iter([report]))
+    monkeypatch.setattr(cli, "log_run", lambda setup, *_: saved.append(setup.name))
+
+    experiment = "configs/experiments/chosen-pages-ministral-8b.toml"
+    assert cli.main(["run", experiment, "--data-dir", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+    assert "expected: 109,007,000 EUR" in output
+    assert "got: 11,085,000 EUR (to the nearest 1,000), page 3" in output
+    assert "correct, but the source is not" in output
+    assert "unusable answer: wrong format" in output
+    assert "Figures: 1 correct, 1 wrong, 1 unreadable" in output
+    assert "33.3%" in output
+    assert saved == ["chosen-pages-ministral-8b"]
