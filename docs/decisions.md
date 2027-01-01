@@ -2,6 +2,26 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2027-01-01: Use Ollama for local development
+
+It offers the OpenAI-style chat API, enforces JSON schemas and needs no Python dependency. It is for development only: the final comparison runs every self-hosted model on the same GPU and serving software.
+
+## 2027-01-01: Detect prompts that the host cut
+
+When a prompt is longer than its context, Ollama drops the middle and answers normally, without an error. In our test it read 1,027 tokens of a four-page prompt. We count words, groups of three digits and punctuation, which tokenizers do not join, so a prompt has at least that many tokens. If the host reports fewer, the run fails. On the 19 prompts we measured, whole ones had at most 0.88 pieces per token and cut ones at least 1.08. A prompt that is only slightly too long could still be missed.
+
+## 2027-01-01: Use the whole request as the cache key for replies
+
+The key covers the host, model, prompt, pages, schema and settings. Changing any of them asks the model again, without a version number that someone must remember to raise. Checks and number conversion run every time, so improving them costs no model calls.
+
+## 2027-01-01: Let the model quote the line before the amount
+
+The model writes the quote first, so it must find the right line before it copies a number. Code then checks that the quote is on the page and that it holds the whole amount with its sign, so a loss cannot turn into a profit unnoticed. Failed checks are shown, not repaired.
+
+## 2027-01-01: Refuse numbers that are not in English notation
+
+Dutch reports write 1.250,4 for 1,250.4. Guessing the notation could give a value that is wrong by a factor of 1,000, so other notations are an error until we support those languages. "1.250" fits both notations and is refused too.
+
 ## 2026-12-31: Leave unclear answers out of the score
 
 If a figure is not tagged, or its tags disagree, the answer key says `ambiguous` and gives the reason. A missing tag does not prove that the figure is missing from the report: the company may have used a different or custom tag. Only a person can confirm that a figure is absent.
