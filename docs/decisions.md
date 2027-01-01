@@ -2,6 +2,32 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2027-01-01: Track experiments with MLflow, in a local file
+
+Our main question is which setup is most accurate for its cost, and one of those setups is a fine-tuned model. MLflow can track prompts, retrieval and training runs in one place. We also considered:
+
+- **Langfuse:** strong at following single calls in a live application and at comparing runs example by example. It is not built for training runs, and hosting it takes seven services. We make one model call per report, so there is little to follow yet.
+- **Phoenix:** light to run, but not built for training runs either, and its licence limits offering it as a hosted service.
+- **Weights & Biases:** excellent for training runs, but mainly a hosted service, while a bank should be able to run everything itself.
+
+Runs are written straight to a SQLite file, so no server or Docker container has to be running. That is enough for one person on one machine. We plan to move to a server in Docker after the next part, before a second machine needs to save results. We will look at tracing tools again when we build the product.
+
+## 2027-01-01: Score rounded values apart from correct and wrong ones
+
+Reports repeat figures in rounded form, such as 109.0 million for 109,007 thousand. The figure is right, but an analyst must still look up the exact amount. We show these as `rounded`. They do not count as correct, so they lower both recall and precision.
+
+## 2027-01-01: Count an unusable answer as a bad score, and a failing host as an error
+
+If the model's answer is cut off or does not match the schema, every figure in that report is `unreadable` and the run goes on, because this is a weakness of the model. If the host cannot be reached, the run stops, because that says nothing about the model. Saved replies let the next run continue where it stopped.
+
+## 2027-01-01: List the page of each figure in the dataset
+
+The first experiments give the model only the right pages, chosen by hand. The same pages let the scorer check that the model cites the group's main statement. Expected values are never written there.
+
+## 2027-01-01: Keep MLflow out of the product
+
+MLflow and its dependencies take almost 500 MB. They are in a separate dependency group, only one module imports them, and the scorer works without them. MLflow sends usage data to its makers by default, so we turn that off.
+
 ## 2027-01-01: Use Ollama for local development
 
 It offers the OpenAI-style chat API, enforces JSON schemas and needs no Python dependency. It is for development only: the final comparison runs every self-hosted model on the same GPU and serving software.
