@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup check test
+.PHONY: help setup check test model
 
 help: ## Show these commands
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "make %-6s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -14,3 +14,6 @@ check: ## Run the linters, type checks and file checks
 
 test: ## Run the tests
 	uv run pytest
+
+model: ## Start Ollama for local models (keep it running; stop with Ctrl+C)
+	OLLAMA_CONTEXT_LENGTH=32768 ollama serve
