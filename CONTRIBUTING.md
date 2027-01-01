@@ -15,7 +15,7 @@ Before you push, run `make check` and `make test`. Run `make` to list all comman
 1. Create a branch from `main`.
 2. Keep the change small and focused on one thing.
 3. Open a pull request. Do not push directly to `main`.
-4. Merge after review, using **squash and merge**. The pull request title becomes the commit message, so it must follow the format below.
+4. Merge after review, using **Rebase and merge**. Every commit then lands on `main` as it is, so each one must pass the checks on its own and follow the format below.
 
 Name branches `<type>/<short-description>`, for example `feat/filing-downloader`.
 
