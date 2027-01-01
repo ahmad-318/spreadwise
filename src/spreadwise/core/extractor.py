@@ -45,7 +45,21 @@ _DESCRIPTIONS = {
 
 
 class ExtractionError(SpreadWiseError):
-    """The model's answer could not be used."""
+    """The model's answer could not be used.
+
+    Attributes:
+        reply: The reply, because an unusable answer took time and tokens too.
+    """
+
+    def __init__(self, message: str, reply: ModelReply) -> None:
+        """Describe the error.
+
+        Args:
+            message: What is wrong with the answer.
+            reply: The model's reply.
+        """
+        super().__init__(message)
+        self.reply = reply
 
 
 class PrintedFigure(BaseModel):
@@ -200,14 +214,14 @@ def _read_answers(reply: ModelReply) -> dict[Figure, PrintedFigure | NotReported
         ExtractionError: If the answer is cut off or does not match the schema.
     """
     if not reply.complete:
-        raise ExtractionError("The model's answer was cut off at the length limit")
+        raise ExtractionError("The model's answer was cut off at the length limit", reply)
     try:
         answers = _ANSWER.validate_json(reply.text)
     except ValidationError as error:
-        raise ExtractionError(f"The model's answer has the wrong format: {error}") from error
+        raise ExtractionError(f"The model's answer has the wrong format: {error}", reply) from error
     missing = [figure.value for figure in Figure if figure not in answers]
     if missing:
-        raise ExtractionError(f"The model gave no answer for: {', '.join(missing)}")
+        raise ExtractionError(f"The model gave no answer for: {', '.join(missing)}", reply)
     return answers
 
 

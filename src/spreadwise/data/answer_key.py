@@ -13,6 +13,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from spreadwise.core.figures import Figure
+from spreadwise.core.normaliser import rounding_margin
 from spreadwise.errors import SpreadWiseError
 
 # The facts file writes concepts with this prefix, such as "ifrs-full:Revenue".
@@ -240,6 +241,5 @@ def _is_same_amount(best: _GroupTotal, other: _GroupTotal) -> bool:
     Returns:
         True if they have the same unit and differ by no more than rounding explains.
     """
-    # With -3 decimals, rounding explains a difference of up to 500.
-    rounding = Decimal(0) if other.decimals is None else Decimal(5).scaleb(-other.decimals - 1)
-    return best.unit == other.unit and abs(best.value - other.value) <= rounding
+    difference = abs(best.value - other.value)
+    return best.unit == other.unit and difference <= rounding_margin(other.decimals)

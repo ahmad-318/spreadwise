@@ -143,8 +143,9 @@ def test_an_unusable_answer_is_an_error(
     tmp_path: Path, answer: object, finish_reason: str, message: str
 ) -> None:
     """Hosts do not always follow the schema, so we check it again."""
-    with pytest.raises(ExtractionError, match=message):
+    with pytest.raises(ExtractionError, match=message) as error:
         FakeModel(answer, finish_reason).extract(tmp_path)
+    assert error.value.reply.input_tokens == 900
 
 
 def test_only_an_identical_request_reuses_the_reply(tmp_path: Path) -> None:
@@ -179,4 +180,6 @@ def test_the_extractor_cannot_reach_the_answer_key() -> None:
 
     assert files
     for file in files:
-        assert not re.search(r"spreadwise\.data|import data", file.read_text()), file.name
+        assert not re.search(
+            r"spreadwise\.(data|evaluation)|import (data|evaluation)", file.read_text()
+        ), file.name

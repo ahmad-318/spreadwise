@@ -89,6 +89,24 @@ class FilingStore:
         )
         return stored if intact else None
 
+    def get(self, filing_id: str) -> StoredFiling:
+        """Return a stored filing, or explain how to get it.
+
+        Args:
+            filing_id: ID of the filing.
+
+        Returns:
+            The filing.
+
+        Raises:
+            StoreError: If the filing is not stored, a file has changed, or the manifest cannot
+                be read.
+        """
+        stored = self.find(filing_id)
+        if stored is None:
+            raise StoreError(f"{filing_id} is not saved. Run: spreadwise download {filing_id}")
+        return stored
+
     def add(self, filing: Filing, download: Download) -> StoredFiling:
         """Download a filing's report and facts, then record them in the manifest.
 

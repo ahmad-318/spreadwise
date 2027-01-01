@@ -56,6 +56,22 @@ class DocumentText(BaseModel):
 
     pages: list[Page]
 
+    def page(self, number: int) -> Page:
+        """Return one page.
+
+        Args:
+            number: Position of the page in the PDF, starting at 1.
+
+        Returns:
+            The page.
+
+        Raises:
+            PageTextError: If there is no such page.
+        """
+        if not 1 <= number <= len(self.pages):
+            raise PageTextError(f"Page {number} must be between 1 and {len(self.pages)}")
+        return self.pages[number - 1]
+
 
 def page_text(pdf: Path, pdf_sha256: str, cache: StepCache) -> tuple[DocumentText, StepResult]:
     """Return the text of every page, reusing saved text for a PDF we have seen before.

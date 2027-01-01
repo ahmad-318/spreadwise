@@ -5,7 +5,14 @@ from pathlib import Path
 import pytest
 
 from spreadwise.core.cache import StepCache, file_sha256
-from spreadwise.core.pages import PageTextError, _without_copies, extract_pages, page_text
+from spreadwise.core.pages import (
+    DocumentText,
+    Page,
+    PageTextError,
+    _without_copies,
+    extract_pages,
+    page_text,
+)
 
 Items = list[tuple[float, float, str] | tuple[float, float, str, int]]
 
@@ -147,3 +154,12 @@ def test_a_file_that_is_not_a_pdf_gives_a_clear_error(tmp_path: Path) -> None:
 
     with pytest.raises(PageTextError, match="Could not read"):
         extract_pages(path)
+
+
+@pytest.mark.parametrize("number", [0, 2])
+def test_a_page_that_does_not_exist_is_an_error(number: int) -> None:
+    """Page 0 must not give the last page, as Python's list positions would."""
+    document = DocumentText(pages=[Page(number=1, text="only page")])
+    assert document.page(1).text == "only page"
+    with pytest.raises(PageTextError, match="between 1 and 1"):
+        document.page(number)
