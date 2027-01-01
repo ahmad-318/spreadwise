@@ -2,14 +2,21 @@
 
 import hashlib
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from spreadwise import cli
+from spreadwise.core.cache import StepResult
+from spreadwise.core.extractor import ExtractedFigure, Extraction, PrintedFigure
+from spreadwise.core.figures import Figure
+from spreadwise.core.normaliser import Amount
+from spreadwise.core.pages import DocumentText, Page
 from spreadwise.data.client import FilingsClient, FilingsSiteError
 from spreadwise.data.filings import Filing
 from spreadwise.data.store import FilingStore
+from spreadwise.models.gateway import ModelReply
 
 FILING = Filing(
     filing_id="ABC",
@@ -84,10 +91,47 @@ def test_answers_shows_values_and_explains_missing_ones(
     assert "ambiguous: ifrs-full:Assets has no usable tag" in output
 
 
-@pytest.mark.parametrize("command", ["text", "answers"])
+def test_extract_shows_values_sources_and_problems(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An analyst must be able to see where a value came from, and whether to doubt it."""
+    printed = PrintedFigure(
+        status="reported",
+        page=1,
+        quote="Revenue   109,007",
+        amount="109,007",
+        scale="thousands",
+        currency="EUR",
+    )
+    amount = Amount(value=Decimal(109007000), decimals=-3, currency="EUR")
+    extraction = Extraction(
+        figures={
+            Figure.REVENUE: ExtractedFigure(printed=printed, amount=amount),
+            Figure.PROFIT: ExtractedFigure(printed=printed, problems=["not on page 1"]),
+            Figure.TOTAL_ASSETS: ExtractedFigure(),
+        },
+        reply=ModelReply(text="", complete=True, input_tokens=1, output_tokens=1, seconds=1),
+    )
+    result = StepResult(path=tmp_path, sha256="", seconds=1, reused=False)
+    document = DocumentText(pages=[Page(number=1, text="")])
+    monkeypatch.setattr(cli, "_read_text", lambda *_: document)
+    monkeypatch.setattr(cli, "extract_figures", lambda *_: (extraction, result))
+
+    assert cli.main(["extract", "ABC", "--pages", "1", "--data-dir", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+    assert "109,007,000 EUR (to the nearest 1,000), page 1" in output
+    assert "quote: Revenue 109,007" in output
+    assert "check: not on page 1" in output
+    assert "not reported" in output
+
+    assert cli.main(["extract", "ABC", "--pages", "2", "--data-dir", str(tmp_path)]) == 1
+    assert "Page must be between 1 and 1" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("command", [["text"], ["answers"], ["extract", "--pages", "1"]])
 def test_commands_ask_you_to_download_a_missing_filing_first(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: list[str]
 ) -> None:
     """The error includes the command that fixes the problem."""
-    assert cli.main([command, "NEW", "--data-dir", str(tmp_path)]) == 1
+    assert cli.main([command[0], "NEW", *command[1:], "--data-dir", str(tmp_path)]) == 1
     assert "spreadwise download NEW" in capsys.readouterr().err

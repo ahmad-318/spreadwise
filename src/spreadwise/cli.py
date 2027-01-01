@@ -7,12 +7,14 @@ from decimal import Decimal
 from pathlib import Path
 
 from spreadwise.core.cache import StepCache, StepResult
-from spreadwise.core.pages import page_text
+from spreadwise.core.extractor import ExtractedFigure, extract_figures
+from spreadwise.core.pages import DocumentText, Page, page_text
 from spreadwise.data.answer_key import Answer, read_answer_key
 from spreadwise.data.client import FilingsClient
 from spreadwise.data.render import report_pdf
 from spreadwise.data.store import FilingStore, StoredFiling
 from spreadwise.errors import SpreadWiseError
+from spreadwise.models.gateway import ModelGateway, load_profile
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -32,6 +34,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             _download_filings(args.filing_ids, args.data_dir)
         elif args.command == "answers":
             _show_answers(args.filing_id, args.data_dir)
+        elif args.command == "extract":
+            with ModelGateway(load_profile(args.models_file, args.model)) as model:
+                _show_extraction(args.filing_id, args.pages, model, args.data_dir)
         else:
             _show_text(args.filing_id, args.page, args.data_dir)
     except SpreadWiseError as error:
@@ -65,6 +70,13 @@ def _build_parser() -> argparse.ArgumentParser:
     answers = commands.add_parser("answers", help="show the expected values of a saved filing")
     answers.add_argument("filing_id", metavar="FILING_ID")
     answers.add_argument("--data-dir", type=Path, default=Path("data"))
+
+    extract = commands.add_parser("extract", help="extract figures from pages of a saved filing")
+    extract.add_argument("filing_id", metavar="FILING_ID")
+    extract.add_argument("--pages", type=int, nargs="+", required=True, help="PDF pages to read")
+    extract.add_argument("--model", default="local-ministral-8b", help="name in the models file")
+    extract.add_argument("--models-file", type=Path, default=Path("configs/models.toml"))
+    extract.add_argument("--data-dir", type=Path, default=Path("data"))
     return parser
 
 
@@ -116,6 +128,51 @@ def _show_text(filing_id: str, page_number: int | None, data_dir: Path) -> None:
     Raises:
         SpreadWiseError: If the filing is not saved, cannot be converted, or has no such page.
     """
+    document = _read_text(filing_id, data_dir)
+    if page_number is not None:
+        print(_find_page(document, page_number).text)
+
+
+def _show_extraction(
+    filing_id: str, page_numbers: Sequence[int], model: ModelGateway, data_dir: Path
+) -> None:
+    """Extract the figures from some pages of a saved filing and print them.
+
+    Args:
+        filing_id: ID of a filing that has been downloaded.
+        page_numbers: Pages for the model to read, starting at 1.
+        model: Model to ask.
+        data_dir: Folder that holds the filings and the cache.
+
+    Raises:
+        SpreadWiseError: If a page does not exist or the model gives no usable answer.
+    """
+    document = _read_text(filing_id, data_dir)
+    pages = [_find_page(document, number) for number in page_numbers]
+    extraction, result = extract_figures(pages, model, StepCache(data_dir / "cache"))
+
+    reply = extraction.reply
+    print(
+        f"Model: {_describe(result)}, {reply.input_tokens} tokens in, {reply.output_tokens} out",
+        file=sys.stderr,
+    )
+    for figure, extracted in extraction.figures.items():
+        print(f"  {figure:<12}{_describe_extracted(extracted)}")
+
+
+def _read_text(filing_id: str, data_dir: Path) -> DocumentText:
+    """Convert a saved filing to page text and print where the results are.
+
+    Args:
+        filing_id: ID of a filing that has been downloaded.
+        data_dir: Folder that holds the filings and the cache.
+
+    Returns:
+        The text of every page.
+
+    Raises:
+        SpreadWiseError: If the filing is not saved or cannot be converted.
+    """
     store = FilingStore(data_dir)
     stored = _find_saved(store, filing_id)
     cache = StepCache(data_dir / "cache")
@@ -123,13 +180,28 @@ def _show_text(filing_id: str, page_number: int | None, data_dir: Path) -> None:
     pdf = report_pdf(report, stored.report_sha256, cache)
     document, text = page_text(pdf.path, pdf.sha256, cache)
 
-    # Progress goes to stderr, so the page itself can be piped to a file.
+    # Progress goes to stderr, so the output itself can be piped to a file.
     print(f"PDF: {_describe(pdf)}", file=sys.stderr)
     print(f"Text: {_describe(text)}, {len(document.pages)} pages", file=sys.stderr)
-    if page_number is not None:
-        if not 1 <= page_number <= len(document.pages):
-            raise SpreadWiseError(f"Page must be between 1 and {len(document.pages)}")
-        print(document.pages[page_number - 1].text)
+    return document
+
+
+def _find_page(document: DocumentText, number: int) -> Page:
+    """Return one page of a document.
+
+    Args:
+        document: Document to search.
+        number: Number of the page, starting at 1.
+
+    Returns:
+        The page.
+
+    Raises:
+        SpreadWiseError: If there is no such page.
+    """
+    if not 1 <= number <= len(document.pages):
+        raise SpreadWiseError(f"Page must be between 1 and {len(document.pages)}")
+    return document.pages[number - 1]
 
 
 def _show_answers(filing_id: str, data_dir: Path) -> None:
@@ -171,20 +243,54 @@ def _find_saved(store: FilingStore, filing_id: str) -> StoredFiling:
 
 
 def _describe_answer(answer: Answer) -> str:
-    """Describe an expected value and its precision.
+    """Describe an expected value.
 
     Args:
         answer: Answer to describe.
 
     Returns:
-        Text such as ``109,007,000 EUR (to the nearest 1,000)``, or why there is no value.
+        The amount, or why there is none.
     """
     if answer.value is None:
         return f"{answer.label}: {answer.reason}"
-    text = f"{answer.value.normalize():,f} {answer.currency}"
-    if answer.decimals is None:
+    return _describe_amount(answer.value, answer.decimals, answer.currency)
+
+
+def _describe_extracted(extracted: ExtractedFigure) -> str:
+    """Describe an extracted figure, its source and any problems.
+
+    Args:
+        extracted: Result to describe.
+
+    Returns:
+        Text that starts with the amount, or with what the model copied if it is not readable.
+    """
+    printed, amount = extracted.printed, extracted.amount
+    if printed is None:
+        return "not reported"
+    text = repr(printed.amount)
+    if amount is not None:
+        text = _describe_amount(amount.value, amount.decimals, amount.currency)
+    lines = [f"{text}, page {printed.page}", f"quote: {' '.join(printed.quote.split())}"]
+    lines += [f"check: {problem}" for problem in extracted.problems]
+    return f"\n{'':<14}".join(lines)
+
+
+def _describe_amount(value: Decimal, decimals: int | None, currency: str | None) -> str:
+    """Describe an amount and its precision.
+
+    Args:
+        value: The full amount.
+        decimals: Its precision, or None if it is exact.
+        currency: Its currency code.
+
+    Returns:
+        Text such as ``109,007,000 EUR (to the nearest 1,000)``.
+    """
+    text = f"{value.normalize():,f} {currency}"
+    if decimals is None:
         return f"{text} (exact)"
-    return f"{text} (to the nearest {Decimal(1).scaleb(-answer.decimals):,f})"
+    return f"{text} (to the nearest {Decimal(1).scaleb(-decimals):,f})"
 
 
 def _describe(result: StepResult) -> str:
